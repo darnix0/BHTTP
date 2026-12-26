@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini App - Recompensas</title>
+  <!-- Script de Monetag -->
+  <script src='//libtl.com/sdk.js' data-zone='12570615' data-sdk='show_12570615'></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app-container {
+      background-color: var(--card);
+      width: 100%;
+      max-width: 380px;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+
+    .balance-card {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .balance-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+
+    .balance-value {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      margin-bottom: 12px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      background-color: #475569;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: #334155;
+      color: var(--text);
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+
+    .status.success { color: var(--success); }
+    .status.error { color: var(--error); }
+    .status.info { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="header">
+      <h1>🎁 Centro de Puntos</h1>
+      <p>Mira anuncios cortos y acumula puntos</p>
+    </div>
+
+    <div class="balance-card">
+      <div class="balance-label">Tus Puntos</div>
+      <div class="balance-value" id="pointsDisplay">0</div>
+    </div>
+
+    <button class="btn btn-primary" id="watchAdBtn" onclick="watchRewardedAd()">
+      ▶️ Ver Anuncio (+10 pts)
+    </button>
+
+    <button class="btn btn-secondary" onclick="showPopupAd()">
+      ⚡ Anuncio Rápido (Popup)
+    </button>
+
+    <div id="statusMsg" class="status info">Listo para ganar puntos</div>
+  </div>
+
+  <script>
+    // Cargar puntos guardados en el navegador
+    let points = parseInt(localStorage.getItem('user_points')) || 0;
+    const pointsDisplay = document.getElementById('pointsDisplay');
+    const statusMsg = document.getElementById('statusMsg');
+    const watchAdBtn = document.getElementById('watchAdBtn');
+
+    function updateUI() {
+      pointsDisplay.textContent = points;
+      localStorage.setItem('user_points', points);
+    }
+
+    function setStatus(text, type = 'info') {
+      statusMsg.textContent = text;
+      statusMsg.className = 'status ' + type;
+    }
+
+    // 1. Anuncio Rewarded Interstitial (Recomendado para dar recompensas)
+    function watchRewardedAd() {
+      if (typeof show_12570615 !== 'function') {
+        setStatus('Error: El SDK de Monetag aún no ha cargado.', 'error');
+        return;
+      }
+
+      watchAdBtn.disabled = true;
+      setStatus('Cargando anuncio...', 'info');
+
+      show_12570615()
+        .then(() => {
+          // El usuario vio el anuncio completo
+          points += 10;
+          updateUI();
+          setStatus('¡Genial! Has ganado +10 puntos.', 'success');
+        })
+        .catch((error) => {
+          // Ocurrió un error, no hay anuncios disponibles o el usuario cerró antes
+          console.error('Error Monetag:', error);
+          setStatus('No se completó el anuncio. Intenta de nuevo.', 'error');
+        })
+        .finally(() => {
+          watchAdBtn.disabled = false;
+        });
+    }
+
+    // 2. Anuncio en formato Popup
+    function showPopupAd() {
+      if (typeof show_12570615 !== 'function') {
+        setStatus('Error: El SDK de Monetag aún no ha cargado.', 'error');
+        return;
+      }
+
+      setStatus('Abriendo anuncio...', 'info');
+
+      show_12570615('pop')
+        .then(() => {
+          points += 5;
+          updateUI();
+          setStatus('¡Listo! +5 puntos añadidos.', 'success');
+        })
+        .catch((error) => {
+          console.error('Error Monetag Popup:', error);
+          setStatus('Anuncio cancelado o bloqueado.', 'error');
+        });
+    }
+
+    // Inicializar vista
+    updateUI();
+  </script>
+
+</body>
+</html>
